@@ -1,0 +1,219 @@
+/* Ported from the prototype's <helmet> style blocks. */
+html, body { margin: 0; padding: 0; height: 100%; overflow: hidden; background: #0d1117; }
+* { box-sizing: border-box; }
+#root { height: 100%; }
+a { color: #7fb0ff; text-decoration: none; }
+a:hover { color: #a8c9ff; }
+input, textarea, select, button { font-family: 'Manrope', system-ui, sans-serif; color: inherit; }
+input, textarea, select {
+  background: rgba(255, 255, 255, .06);
+  border: 1px solid rgba(255, 255, 255, .14);
+  border-radius: 10px;
+}
+input:focus, textarea:focus, select:focus {
+  outline: none;
+  border-color: rgba(124, 160, 255, .65);
+  background: rgba(255, 255, 255, .09);
+}
+::placeholder { color: rgba(255, 255, 255, .32); }
+option { background: #161b22; color: #fff; }
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, .16); border-radius: 3px; }
+::-webkit-scrollbar-thumb:hover { background: rgba(255, 255, 255, .3); }
+input[type=range] { accent-color: #4c8dff; background: transparent; border: 0; }
+@keyframes rise { from { opacity: 0; transform: translateY(10px) scale(.99); } to { opacity: 1; transform: none; } }
+
+/* Desktop dashboard: notes, habits, and calendar on the left; boards in the
+   middle; tasks and focus timer on the right. The rail wrappers become
+   transparent layout containers so the existing panels can share one grid. */
+.dashboard-topbar {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: clamp(10px, 1.2vw, 18px);
+  flex-shrink: 0;
+}
+
+.dashboard-pages {
+  justify-self: start;
+  min-width: 0;
+  max-width: 100%;
+  overflow-x: auto;
+}
+
+.dashboard-search-wrap {
+  min-width: 0;
+  display: flex;
+  justify-content: center;
+}
+
+.dashboard-search {
+  position: relative;
+  width: min(420px, 31vw);
+  min-width: 260px;
+}
+
+.boards-grid {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding-right: 6px;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(220px, 1fr));
+  gap: clamp(12px, 1.3vw, 20px);
+  align-content: start;
+}
+
+@media (min-width: 1101px) {
+  .dashboard-grid {
+    grid-template-rows: minmax(140px, 1fr) minmax(0, auto) auto;
+  }
+
+  .dashboard-left,
+  .dashboard-right {
+    display: contents !important;
+  }
+
+  .dashboard-left > [data-tour="notes"] {
+    grid-column: 1;
+    grid-row: 1;
+    min-height: 0 !important;
+    flex: 1 1 auto !important;
+  }
+
+  .dashboard-right > [aria-label="Habits summary"] {
+    grid-column: 1;
+    grid-row: 2;
+    min-height: 0;
+  }
+
+  .dashboard-right > [data-tour="calendar"] {
+    grid-column: 1;
+    grid-row: 3;
+    min-height: 0;
+  }
+
+  .dashboard-grid > .dashboard-boards {
+    grid-column: 2;
+    grid-row: 1 / span 3;
+    min-height: 0;
+  }
+
+  .dashboard-left > [data-tour="tasks"] {
+    grid-column: 3;
+    grid-row: 1 / span 2;
+    min-height: 0;
+  }
+
+  .dashboard-right > [aria-label="Pomodoro timer"] {
+    grid-column: 3;
+    grid-row: 3;
+    min-height: 0;
+  }
+}
+
+/* Reflow topbar before pages, search, and clock collide. */
+@media (max-width: 960px) {
+  .dashboard-topbar {
+    grid-template-columns: minmax(0, 1fr) auto;
+    row-gap: 10px;
+  }
+
+  .dashboard-pages {
+    grid-column: 1;
+    grid-row: 1;
+  }
+
+  .dashboard-topbar > [data-tour="toolbar"] {
+    grid-column: 2;
+    grid-row: 1;
+  }
+
+  .dashboard-search-wrap {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+
+  .dashboard-search {
+    width: 100%;
+    max-width: 560px;
+    min-width: 0;
+  }
+}
+
+/* Keep the two side rails visually balanced, then stack them before they get cramped. */
+@media (max-width: 1100px) {
+  html, body {
+    height: auto;
+    min-height: 100%;
+    overflow-y: auto;
+  }
+
+  .app-shell {
+    height: auto !important;
+    min-height: 100vh !important;
+    overflow: visible !important;
+  }
+
+  .dashboard-grid {
+    grid-template-columns: minmax(220px, 1fr) minmax(220px, 1fr) !important;
+    grid-template-rows: auto auto;
+    overflow: visible;
+  }
+
+  .dashboard-left { grid-column: 1; grid-row: 1; }
+  .dashboard-right { grid-column: 2; grid-row: 1; height: auto !important; overflow: visible !important; }
+  .dashboard-boards { grid-column: 1 / -1; grid-row: 2; min-height: 320px !important; }
+}
+
+@media (max-width: 720px) {
+  .app-inner {
+    padding: 12px 48px 16px 12px !important;
+  }
+
+  .utility-toolbar {
+    right: 6px !important;
+  }
+
+  .dashboard-grid {
+    grid-template-columns: minmax(0, 1fr) !important;
+    grid-template-rows: auto;
+    gap: 12px;
+  }
+
+  .dashboard-left,
+  .dashboard-right,
+  .dashboard-boards {
+    grid-column: 1;
+    grid-row: auto;
+  }
+
+  .dashboard-left { min-height: 360px !important; }
+  .dashboard-right { min-height: 280px !important; }
+  .dashboard-boards { min-height: 320px !important; }
+
+  .boards-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-height: 620px) {
+  html, body {
+    height: auto;
+    min-height: 100%;
+    overflow-y: auto;
+  }
+
+  .app-shell {
+    height: auto !important;
+    min-height: 100vh !important;
+    overflow: visible !important;
+  }
+
+  .utility-toolbar {
+    max-height: calc(100vh - 16px);
+    overflow-y: auto;
+  }
+}
