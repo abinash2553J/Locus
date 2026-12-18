@@ -3,7 +3,8 @@ import { Box } from './Box'
 import { ReminderChip } from './ReminderChip'
 import { css } from '../lib/css'
 import { nid } from '../lib/id'
-import type { Filter, PrioFilter, Priority, State, Task } from '../types'
+import { PRIO_META, inBucket } from '../state'
+import type { Filter, PrioFilter, State, Task } from '../types'
 
 type Setter = (x: Partial<State> | ((s: State) => Partial<State>)) => void
 
@@ -31,22 +32,6 @@ const PRIOS: { key: PrioFilter; label: string }[] = [
   { key: 'medium', label: 'Medium' },
   { key: 'hard', label: 'Hard' },
 ]
-
-export const PRIO_META: Record<Priority, { bg: string; fg: string }> = {
-  easy: { bg: 'rgba(52,211,153,.16)', fg: 'rgba(110,231,183,.95)' },
-  medium: { bg: 'rgba(251,191,36,.16)', fg: 'rgba(253,214,110,.95)' },
-  hard: { bg: 'rgba(251,113,133,.16)', fg: 'rgba(253,164,175,.95)' },
-}
-
-/** Does a task belong in the given status bucket? */
-export function inBucket(t: Task, filter: Filter, todayIso: string): boolean {
-  if (filter === 'done') return t.completed
-  if (t.completed) return false
-  if (filter === 'today') return t.due === todayIso
-  if (filter === 'backlog') return t.due < todayIso
-  if (filter === 'upcoming') return t.due > todayIso
-  return true
-}
 
 const EMPTY: Record<Filter, string> = {
   today: 'Nothing due today.',

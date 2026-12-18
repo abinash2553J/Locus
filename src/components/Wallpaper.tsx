@@ -1,20 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Box } from './Box'
 import { css } from '../lib/css'
-
-export type BgFit = 'cover' | 'contain'
-
-export interface BgTransform {
-  /** 'cover' fills the tab (crops), 'contain' fits the whole image inside it. */
-  fit: BgFit
-  /** Multiplier on top of the base fit scale. 1 = untouched. */
-  zoom: number
-  /** Pan offsets as a fraction of the displayed image size (resolution-independent). */
-  x: number
-  y: number
-}
-
-export const DEFAULT_BG: BgTransform = { fit: 'cover', zoom: 1, x: 0, y: 0 }
+import { DEFAULT_BG } from '../state'
+import type { BgFit, BgTransform } from '../types'
 
 const MIN_ZOOM = 1
 const MAX_ZOOM = 5

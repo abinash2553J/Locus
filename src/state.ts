@@ -1,4 +1,22 @@
-import type { Engine, Note, PageData, State } from './types'
+import type { BgTransform, Engine, Filter, Note, PageData, Priority, State, Task } from './types'
+
+export const DEFAULT_BG: BgTransform = { fit: 'cover', zoom: 1, x: 0, y: 0 }
+
+export const PRIO_META: Record<Priority, { bg: string; fg: string }> = {
+  easy: { bg: 'rgba(52,211,153,.16)', fg: 'rgba(110,231,183,.95)' },
+  medium: { bg: 'rgba(251,191,36,.16)', fg: 'rgba(253,214,110,.95)' },
+  hard: { bg: 'rgba(251,113,133,.16)', fg: 'rgba(253,164,175,.95)' },
+}
+
+/** Does a task belong in the given status bucket? */
+export function inBucket(t: Task, filter: Filter, todayIso: string): boolean {
+  if (filter === 'done') return t.completed
+  if (t.completed) return false
+  if (filter === 'today') return t.due === todayIso
+  if (filter === 'backlog') return t.due < todayIso
+  if (filter === 'upcoming') return t.due > todayIso
+  return true
+}
 
 /**
  * Beta feedback form link. Paste your Google Form URL here and rebuild — a

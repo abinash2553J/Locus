@@ -110,10 +110,6 @@ const L: Record<string, Logo> = {
   },
 }
 
-export function hasGappLogo(key: string): boolean {
-  return key in L
-}
-
 export function GappLogo({ appKey, size = 34 }: { appKey: string; size?: number }) {
   const logo = L[appKey]
   if (!logo) return null

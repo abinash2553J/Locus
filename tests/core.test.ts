@@ -4,8 +4,11 @@ import { normalizeLocal } from '../src/lib/normalize.ts'
 import { reminderAt } from '../src/lib/reminders.ts'
 import { resolvePomodoro, type PomodoroState } from '../src/lib/pomodoro.ts'
 import { locusAdapter } from '../src/import/adapters/locus.ts'
+import { boardmarksAdapter } from '../src/import/adapters/boardmarks.ts'
+import { chromeJsonAdapter } from '../src/import/adapters/chromeJson.ts'
+import { genericAdapter } from '../src/import/adapters/generic.ts'
 import { buildApplyPlan } from '../src/import/index.ts'
-import { iso, makeInitialState } from '../src/state.ts'
+import { inBucket, iso, makeInitialState } from '../src/state.ts'
 
 test('normalizeLocal preserves backlog filter and prioFilter', () => {
   const out = normalizeLocal({ filter: 'backlog', prioFilter: 'hard' })
@@ -72,4 +75,70 @@ test('resolvePomodoro handles multi-day elapsed cycles in O(1)', () => {
   assert.equal(resolved.mode, 'break')
   assert.equal(resolved.secondsLeft, 180)
   assert.equal(resolved.endAt, threeDaysLater + 180_000)
+})
+
+test('inBucket filters tasks into today, backlog, upcoming, done, and all', () => {
+  const base = { id: 1, title: 'T', time: '', priority: 'medium' as const, remind: 'none', subs: [] }
+  const today = { ...base, due: '2026-12-18', completed: false }
+  const past = { ...base, due: '2026-12-17', completed: false }
+  const future = { ...base, due: '2026-12-19', completed: false }
+  const done = { ...base, due: '2026-12-18', completed: true }
+
+  assert.equal(inBucket(today, 'today', '2026-12-18'), true)
+  assert.equal(inBucket(past, 'backlog', '2026-12-18'), true)
+  assert.equal(inBucket(future, 'upcoming', '2026-12-18'), true)
+  assert.equal(inBucket(done, 'done', '2026-12-18'), true)
+  assert.equal(inBucket(done, 'today', '2026-12-18'), false)
+  assert.equal(inBucket(past, 'all', '2026-12-18'), true)
+})
+
+test('boardmarks, chromeJson, and generic adapters parse valid inputs', () => {
+  const bm = boardmarksAdapter.parse({
+    filename: 'bm.json',
+    text: '',
+    doc: null,
+    json: {
+      boards: [{ id: 1, title: 'Dev' }],
+      bookmarks: [{ boardId: 1, title: 'GitHub', url: 'https://github.com' }, { boardId: 99, title: 'Bad', url: 'javascript:alert(1)' }],
+      todoTasks: [{ id: 1, title: 'Ship', priority: 'high', done: false }],
+      calendarNotes: [{ date: '2026-12-18', title: 'Log', description: 'Done', category: 'work' }],
+      habits: [{ title: 'Read' }, { title: 'read' }],
+      notes: 'Quick memo',
+      settings: { clockFormat24h: true, searchEngine: 'ddg' },
+    },
+  })
+  assert.equal(bm.boards[0].bookmarks.length, 1)
+  assert.equal(bm.tasks[0].priority, 'hard')
+  assert.equal(bm.habits.length, 1)
+  assert.equal(bm.settings.engine, 'DuckDuckGo')
+
+  const cj = chromeJsonAdapter.parse({
+    filename: 'Bookmarks',
+    text: '',
+    doc: null,
+    json: {
+      roots: {
+        bookmark_bar: {
+          children: [
+            { type: 'url', name: 'MDN', url: 'https://developer.mozilla.org' },
+            { type: 'folder', name: 'Docs', children: [{ type: 'url', name: 'React', url: 'https://react.dev' }] },
+          ],
+        },
+      },
+    },
+  })
+  assert.equal(cj.boards.length, 2)
+  assert.equal(cj.boards[0].name, 'Bookmarks Bar')
+
+  const gen = genericAdapter.parse({
+    filename: 'export.json',
+    text: '',
+    doc: null,
+    json: {
+      folder: 'Reading',
+      items: [{ title: 'Example', href: 'https://example.com' }, { title: 'Deleted', href: 'https://x.com', deleted: true }],
+    },
+  })
+  assert.equal(gen.boards[0].bookmarks.length, 1)
+  assert.equal(gen.boards[0].bookmarks[0].url, 'https://example.com')
 })

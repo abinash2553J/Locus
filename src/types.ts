@@ -3,6 +3,14 @@ export type Engine = 'Google' | 'Bing' | 'DuckDuckGo' | 'YouTube'
 export type Filter = 'today' | 'backlog' | 'upcoming' | 'done' | 'all'
 /** Difficulty filter for the to-do list; 'any' disables it. */
 export type PrioFilter = Priority | 'any'
+export type BgFit = 'cover' | 'contain'
+
+export interface BgTransform {
+  fit: BgFit
+  zoom: number
+  x: number
+  y: number
+}
 
 export interface Note {
   id: number

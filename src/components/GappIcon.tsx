@@ -1,5 +1,8 @@
 import { useState } from 'react'
-import { GappLogo, hasGappLogo } from './GappLogo'
+import { GappLogo } from './GappLogo'
+import { GAPP_CATALOG } from '../state'
+
+const HAS_LOGO = new Set(GAPP_CATALOG.filter((a) => a.key !== 'scholar').map((a) => a.key))
 
 /**
  * Google's official product-icon CDN. These load in an MV3 extension page (the
@@ -79,7 +82,7 @@ export function GappIcon({
     )
   }
 
-  if (hasGappLogo(appKey)) return <GappLogo appKey={appKey} size={size} />
+  if (HAS_LOGO.has(appKey)) return <GappLogo appKey={appKey} size={size} />
 
   return (
     <div

@@ -13,27 +13,30 @@ chrome.action.onClicked.addListener(() => {
 // payload). When one fires we look the text up and post a notification.
 const TASK_PREFIX = 'locus.task.'
 const REMINDERS_KEY = 'locus.reminders'
+let alarmQueue = Promise.resolve()
 
-chrome.alarms.onAlarm.addListener(async (alarm) => {
+chrome.alarms.onAlarm.addListener((alarm) => {
   if (!alarm.name.startsWith(TASK_PREFIX)) return
-  const stored = await chrome.storage.local.get(REMINDERS_KEY)
-  const map = stored[REMINDERS_KEY] || {}
-  const r = map[alarm.name]
-  if (!r) return
+  alarmQueue = alarmQueue.then(async () => {
+    const stored = await chrome.storage.local.get(REMINDERS_KEY)
+    const map = stored[REMINDERS_KEY] || {}
+    const r = map[alarm.name]
+    if (!r) return
 
-  const when = r.time ? `${r.due} at ${r.time}` : r.due
-  chrome.notifications.create(alarm.name, {
-    type: 'basic',
-    iconUrl: chrome.runtime.getURL('icons/icon128.png'),
-    title: 'Locus reminder',
-    message: r.title,
-    contextMessage: `Due ${when}`,
-    priority: 2,
-  })
+    const when = r.time ? `${r.due} at ${r.time}` : r.due
+    chrome.notifications.create(alarm.name, {
+      type: 'basic',
+      iconUrl: chrome.runtime.getURL('icons/icon128.png'),
+      title: 'Locus reminder',
+      message: r.title,
+      contextMessage: `Due ${when}`,
+      priority: 2,
+    })
 
-  // One-shot: drop it so a later re-sync doesn't resurrect a fired reminder.
-  delete map[alarm.name]
-  await chrome.storage.local.set({ [REMINDERS_KEY]: map })
+    // One-shot: drop it so a later re-sync doesn't resurrect a fired reminder.
+    delete map[alarm.name]
+    await chrome.storage.local.set({ [REMINDERS_KEY]: map })
+  }).catch(() => {})
 })
 
 chrome.notifications.onClicked.addListener((id) => {

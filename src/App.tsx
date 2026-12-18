@@ -1,6 +1,6 @@
 import { Suspense, lazy, useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react'
 import { Box } from './components/Box'
-import TodoCard, { PRIO_META } from './components/TodoCard'
+import TodoCard from './components/TodoCard'
 import { BmRow } from './components/BmRow'
 import { Clock } from './components/Clock'
 import { Favicon } from './components/Favicon'
@@ -8,7 +8,7 @@ import { MorningBrief } from './components/MorningBrief'
 import { Onboarding } from './components/Onboarding'
 import { GappIcon } from './components/GappIcon'
 import { PomodoroCard } from './components/PomodoroCard'
-import { DEFAULT_BG, Wallpaper, WallpaperAdjust, type BgTransform } from './components/Wallpaper'
+import { Wallpaper, WallpaperAdjust } from './components/Wallpaper'
 import { css } from './lib/css'
 import { open } from './lib/nav'
 import { debounce, migrateKeys, store } from './lib/storage'
@@ -17,7 +17,7 @@ import { normalizeLocal, plainJournalDesc } from './lib/normalize'
 import { backupOverdue, daysSince, writeBackup } from './lib/backup'
 import { syncReminders } from './lib/reminders'
 import { looksLikeUrl, type ImportResult } from './import/model'
-import { hasBookmarks, isExtension } from './chrome/env'
+import { hasBookmarks } from './chrome/env'
 import {
   addBookmark as bmAdd,
   createBoard,
@@ -29,14 +29,16 @@ import {
   subscribeBookmarks,
   updateBookmark as bmUpdate,
 } from './chrome/bookmarks'
-import { clearHistory, recentHistory } from './chrome/history'
+import { recentHistory } from './chrome/history'
 import { topSites as readTopSites } from './chrome/topsites'
 import {
   CATS,
+  DEFAULT_BG,
   DEFAULT_GAPPS,
   ENGINES,
   GAPP_CATALOG,
   PERSIST_KEYS,
+  PRIO_META,
   dotFor,
   emptyLocal,
   gappByKey,
@@ -46,7 +48,7 @@ import {
   reducer,
   stamp,
 } from './state'
-import type { Board, Habit, PageData, State, Task } from './types'
+import type { BgTransform, Board, Habit, PageData, State, Task } from './types'
 
 // Rarely-opened surfaces are split out of the new-tab bundle: this page renders
 // on every single tab, so anything behind a click can load on demand instead.
@@ -55,6 +57,12 @@ const HabitsModal = lazy(() => import('./modals/HabitsModal'))
 const SettingsModal = lazy(() => import('./modals/SettingsModal'))
 const ImportModal = lazy(() => import('./modals/ImportModal'))
 const ShortcutsModal = lazy(() => import('./modals/ShortcutsModal'))
+const RecycleModal = lazy(() => import('./modals/RecycleModal'))
+const NoteModal = lazy(() => import('./modals/NoteModal'))
+const TaskModal = lazy(() => import('./modals/TaskModal'))
+const BoardModals = lazy(() => import('./modals/BoardModals'))
+const BookmarkSearchModal = lazy(() => import('./modals/BookmarkSearchModal'))
+const HistoryModal = lazy(() => import('./modals/HistoryModal'))
 
 const BG_KEY = 'locus.bg'
 const LOCAL_KEY = 'locus.v1'
@@ -537,6 +545,19 @@ export default function App() {
   }, [s.activePage])
 
   // ---- helpers ---------------------------------------------------------
+  useEffect(() => {
+    const flush = () => {
+      clearTimeout(undoTimer.current)
+      pendingDelete.current?.()
+      pendingDelete.current = null
+    }
+    window.addEventListener('pagehide', flush)
+    return () => {
+      window.removeEventListener('pagehide', flush)
+      flush()
+    }
+  }, [])
+
   const withUndo = (label: string, keys: (keyof State)[], mutator: (s: State) => Partial<State>, onCommit?: () => void) => {
     pendingDelete.current?.()
     pendingDelete.current = onCommit ?? null
@@ -679,22 +700,37 @@ export default function App() {
         if (hasBookmarks) void bmRemove(bmId)
       },
     )
-  const reorderBookmark = (boardId: string, fromId: string, toId: string) =>
-    set((st) => {
-      const board = st.boards.find((b) => b.id === boardId)
-      if (!board) return { dragBm: null, dragOverBm: null }
-      const list = board.bookmarks.slice()
-      const from = list.findIndex((x) => x.id === fromId)
-      const to = list.findIndex((x) => x.id === toId)
-      if (from < 0 || to < 0 || from === to) return { dragBm: null, dragOverBm: null }
-      list.splice(to, 0, list.splice(from, 1)[0])
-      if (hasBookmarks) void moveBookmark(fromId, boardId, to)
-      return {
-        boards: st.boards.map((b) => (b.id === boardId ? { ...b, bookmarks: list } : b)),
-        dragBm: null,
-        dragOverBm: null,
-      }
-    })
+  const reorderBookmark = (boardId: string, fromId: string, toId: string) => {
+    if (boardId === '1') {
+      set({ dragBm: null, dragOverBm: null })
+      return
+    }
+    const board = stateRef.current.boards.find((b) => b.id === boardId)
+    if (!board) {
+      set({ dragBm: null, dragOverBm: null })
+      return
+    }
+    const from = board.bookmarks.findIndex((x) => x.id === fromId)
+    const to = board.bookmarks.findIndex((x) => x.id === toId)
+    if (from < 0 || to < 0 || from === to) {
+      set({ dragBm: null, dragOverBm: null })
+      return
+    }
+    if (hasBookmarks) void moveBookmark(fromId, boardId, from < to ? to + 1 : to)
+    set((st) => ({
+      boards: st.boards.map((b) => {
+        if (b.id !== boardId) return b
+        const list = b.bookmarks.slice()
+        const f = list.findIndex((x) => x.id === fromId)
+        const t = list.findIndex((x) => x.id === toId)
+        if (f < 0 || t < 0 || f === t) return b
+        list.splice(t, 0, list.splice(f, 1)[0])
+        return { ...b, bookmarks: list }
+      }),
+      dragBm: null,
+      dragOverBm: null,
+    }))
+  }
   const addBookmarkTo = async (boardId: string, title: string, url: string) => {
     if (hasBookmarks) await bmAdd(boardId, title, url)
     else
@@ -879,29 +915,35 @@ export default function App() {
     : `${weekDays[0].day} ${weekDays[0].label} – ${weekDays[6].day} ${weekDays[6].label}`
 
   // calendar
-  const base = new Date(today.getFullYear(), today.getMonth() + s.monthOffset, 1)
-  const dim = new Date(base.getFullYear(), base.getMonth() + 1, 0).getDate()
+  const base = useMemo(
+    () => new Date(today.getFullYear(), today.getMonth() + s.monthOffset, 1),
+    [today, s.monthOffset],
+  )
   // a day is marked when it carries habits, tasks or journal notes — the three
   // things the calendar now gathers in one place.
-  const habitDoneDays = new Set<string>()
-  for (const h of s.habits) for (const d of h.done) habitDoneDays.add(d)
-  const taskDueDays = new Set(s.tasks.filter((x) => !x.completed).map((x) => x.due))
-  const emptyMarks = { habit: false, task: false, note: false }
-  const calDays: { label: string; today: boolean; marks: typeof emptyMarks; dayIso: string | null }[] = []
-  for (let i = 0; i < base.getDay(); i++) calDays.push({ label: '', today: false, marks: emptyMarks, dayIso: null })
-  for (let d = 1; d <= dim; d++) {
-    const dayIso = iso(new Date(base.getFullYear(), base.getMonth(), d))
-    calDays.push({
-      label: String(d),
-      today: s.monthOffset === 0 && d === today.getDate(),
-      marks: {
-        habit: habitDoneDays.has(dayIso),
-        task: taskDueDays.has(dayIso),
-        note: (s.dateNotes[dayIso] || []).length > 0,
-      },
-      dayIso,
-    })
-  }
+  const calDays = useMemo(() => {
+    const dim = new Date(base.getFullYear(), base.getMonth() + 1, 0).getDate()
+    const habitDoneDays = new Set<string>()
+    for (const h of s.habits) for (const d of h.done) habitDoneDays.add(d)
+    const taskDueDays = new Set(s.tasks.filter((x) => !x.completed).map((x) => x.due))
+    const emptyMarks = { habit: false, task: false, note: false }
+    const days: { label: string; today: boolean; marks: typeof emptyMarks; dayIso: string | null }[] = []
+    for (let i = 0; i < base.getDay(); i++) days.push({ label: '', today: false, marks: emptyMarks, dayIso: null })
+    for (let d = 1; d <= dim; d++) {
+      const dayIso = iso(new Date(base.getFullYear(), base.getMonth(), d))
+      days.push({
+        label: String(d),
+        today: s.monthOffset === 0 && d === today.getDate(),
+        marks: {
+          habit: habitDoneDays.has(dayIso),
+          task: taskDueDays.has(dayIso),
+          note: (s.dateNotes[dayIso] || []).length > 0,
+        },
+        dayIso,
+      })
+    }
+    return days
+  }, [base, today, s.monthOffset, s.habits, s.tasks, s.dateNotes])
   const MARK_COLORS = { habit: 'rgba(93,202,165,.95)', task: 'rgba(239,159,39,.95)', note: 'rgba(133,183,235,.95)' }
   const catColor = (n: string) => (CATS.find((c) => c.name === n) || CATS[4]).color
   const dayList = s.dateOpen ? s.dateNotes[s.dateOpen] || [] : []
@@ -1004,23 +1046,27 @@ export default function App() {
   const hasSuggest = !!sq && s.searchFocus && suggestions.length > 0
 
   const bmCount = pageBoards.reduce((a, b) => a + b.bookmarks.length, 0)
-  const orderedBoards = orderBoards(pageBoards, s.boardOrder)
+  const orderedBoards = useMemo(() => orderBoards(pageBoards, s.boardOrder), [pageBoards, s.boardOrder])
 
   const backupAge = daysSince(s.lastBackup)
   const showBackupNudge = !s.backupNudge && backupOverdue(s)
 
   // bookmark search results
   const bq = s.bmQuery.trim().toLowerCase()
-  const bmResults = orderedBoards
-    .map((b, i) => ({
-      name: b.name,
-      dot: dotFor(b.id, i),
-      items: b.bookmarks.filter(
-        (bm) =>
-          !bq || bm.title.toLowerCase().includes(bq) || bm.url.toLowerCase().includes(bq) || b.name.toLowerCase().includes(bq),
-      ),
-    }))
-    .filter((g) => g.items.length)
+  const bmResults = useMemo(
+    () =>
+      orderedBoards
+        .map((b, i) => ({
+          name: b.name,
+          dot: dotFor(b.id, i),
+          items: b.bookmarks.filter(
+            (bm) =>
+              !bq || bm.title.toLowerCase().includes(bq) || bm.url.toLowerCase().includes(bq) || b.name.toLowerCase().includes(bq),
+          ),
+        }))
+        .filter((g) => g.items.length),
+    [orderedBoards, bq],
+  )
 
   const wide = ['habits', 'bmsearch', 'settings', 'import', 'note', 'histpage', 'recycle'].includes(s.modal || '')
   const titles: Record<string, string> = {
@@ -1069,21 +1115,6 @@ export default function App() {
       .catch(() => set({ importPreview: false, importError: 'Could not read that file.' }))
   }
 
-  /** Existing board id by name (case-insensitive), or create one. */
-  const ensureBoard = async (name: string): Promise<string> => {
-    const hit = stateRef.current.boards.find((b) => b.name.toLowerCase() === name.toLowerCase())
-    if (hit) return hit.id
-    const page = stateRef.current.activePage
-    if (hasBookmarks) {
-      const id = await createBoard(name)
-      assignBoard(id, page)
-      return id
-    }
-    const id = uid('board')
-    set((st) => ({ boards: [...st.boards, { id, name, bookmarks: [] }], boardPage: { ...st.boardPage, [id]: page } }))
-    return id
-  }
-
   const confirmImport = async () => {
     if (!parsed) return
     setImporting(true)
@@ -1091,15 +1122,33 @@ export default function App() {
       const { buildApplyPlan } = await import('./import')
       const { patch, boards } = buildApplyPlan(parsed, stateRef.current)
       set(patch)
+
+      const known = new Map<string, { id: string; urls: Set<string> }>()
+      for (const b of stateRef.current.boards) {
+        known.set(b.name.toLowerCase(), { id: b.id, urls: new Set(b.bookmarks.map((x) => x.url)) })
+      }
+      const page = stateRef.current.activePage
+
       for (const ib of boards) {
         try {
-          const targetId = await ensureBoard(ib.name)
-          const board = stateRef.current.boards.find((b) => b.id === targetId)
-          const have = new Set((board?.bookmarks ?? []).map((b) => b.url))
+          const key = ib.name.toLowerCase()
+          let target = known.get(key)
+          if (!target) {
+            let id: string
+            if (hasBookmarks) {
+              id = await createBoard(ib.name)
+              assignBoard(id, page)
+            } else {
+              id = uid('board')
+              set((st) => ({ boards: [...st.boards, { id, name: ib.name, bookmarks: [] }], boardPage: { ...st.boardPage, [id]: page } }))
+            }
+            target = { id, urls: new Set() }
+            known.set(key, target)
+          }
           for (const bm of ib.bookmarks) {
-            if (have.has(bm.url)) continue
-            have.add(bm.url)
-            await addBookmarkTo(targetId, bm.title, bm.url)
+            if (target.urls.has(bm.url)) continue
+            target.urls.add(bm.url)
+            await addBookmarkTo(target.id, bm.title, bm.url)
           }
         } catch {
           /* skip a board that fails */
@@ -1900,7 +1949,7 @@ export default function App() {
                       <BmRow
                         key={bm.id}
                         bm={bm}
-                        canDrag={b.bookmarks.length > 1}
+                        canDrag={b.id !== '1' && b.bookmarks.length > 1}
                         dragging={s.dragBm === bm.id}
                         over={s.dragOverBm === bm.id && s.dragBm !== bm.id}
                         onOpen={() => open(bm.url)}
@@ -2207,7 +2256,19 @@ export default function App() {
                     />
                   </div>
 
-                  <div style={css('display:flex; align-items:center; gap:10px; flex-shrink:0; padding-top:10px; border-top:1px solid rgba(255,255,255,.08);')}>
+                  <div style={css('display:flex; align-items:center; gap:8px; flex-shrink:0; padding-top:10px; border-top:1px solid rgba(255,255,255,.08);')}>
+                    <select
+                      value={s.dnCat}
+                      onChange={(e) => set({ dnCat: e.target.value })}
+                      aria-label="Journal category"
+                      style={css('padding:6px 8px; font-size:11px; font-weight:600; color:rgba(255,255,255,.8);')}
+                    >
+                      {CATS.map((c) => (
+                        <option key={c.name} value={c.name}>
+                          {c.name}
+                        </option>
+                      ))}
+                    </select>
                     <span style={css('flex:1; min-width:0; font-size:10.5px; color:rgba(255,255,255,.32);')}>{s.dnEditing ? 'Last modified ' + stamp(dayList.find((n) => n.id === s.dnEditing)?.updated || Date.now()) : 'Last modified when saved'}</span>
                     <Box onClick={() => { void store.remove(JOURNAL_DRAFT_KEY); set({ dnFormOpen: false, dnEditing: null }) }} sx="padding:9px 12px; font-size:12px; font-weight:500; color:rgba(255,255,255,.58); cursor:pointer;" hover="color:#fff">
                       Cancel
@@ -2506,346 +2567,54 @@ export default function App() {
               }
             >
             {s.modal === 'recycle' && (
-              <div style={css('display:flex; flex-direction:column; gap:12px;')}>
-                <div style={css('font-size:11.5px; line-height:1.55; color:rgba(255,255,255,.46);')}>
-                  Deleted pages keep their notes, tasks, habits, journal entries, and board assignments here until you restore them.
-                </div>
-                {s.deletedPages.length === 0 ? (
-                  <div style={css('padding:24px 12px; text-align:center; border:1px dashed rgba(255,255,255,.14); border-radius:12px; font-size:12px; color:rgba(255,255,255,.38);')}>
-                    The recycle bin is empty.
-                  </div>
-                ) : (
-                  <div style={css('display:flex; flex-direction:column; gap:7px; max-height:52vh; overflow-y:auto;')}>
-                    {s.deletedPages
-                      .slice()
-                      .sort((a, b) => b.deletedAt - a.deletedAt)
-                      .map((entry) => (
-                        <div key={entry.page.id} style={css('display:flex; align-items:center; gap:10px; padding:10px 11px; border-radius:11px; background:rgba(255,255,255,.04); border:1px solid rgba(255,255,255,.07);')}>
-                          <span style={css("font-family:'Material Symbols Rounded'; font-size:18px; line-height:1; color:rgba(255,255,255,.4); flex-shrink:0;")}>description</span>
-                          <div style={css('flex:1; min-width:0;')}>
-                            <div style={css('font-size:12.5px; font-weight:600; color:rgba(255,255,255,.82); overflow:hidden; text-overflow:ellipsis; white-space:nowrap;')}>{entry.page.name}</div>
-                            <div style={css('margin-top:3px; font-size:10px; color:rgba(255,255,255,.34);')}>Deleted {new Date(entry.deletedAt).toLocaleDateString()}</div>
-                          </div>
-                          <div style={css('display:flex; align-items:center; gap:5px; flex-shrink:0;')}>
-                            <Box
-                              onClick={() => restorePage(entry.page.id)}
-                              sx="border:1px solid rgba(130,175,255,.28); border-radius:8px; padding:6px 9px; font-size:10.5px; font-weight:600; color:rgba(160,195,255,.9); cursor:pointer; white-space:nowrap;"
-                              hover="background:rgba(76,141,255,.16); color:#fff"
-                            >
-                              Restore
-                            </Box>
-                            <Box
-                              onClick={() => permanentlyDeletePage(entry.page.id)}
-                              aria-label={`Permanently delete ${entry.page.name}`}
-                              title="Permanently delete"
-                              sx="width:26px; height:26px; border-radius:8px; display:flex; align-items:center; justify-content:center; font-family:'Material Symbols Rounded'; line-height:1; font-size:15px; color:rgba(255,150,140,.65); cursor:pointer;"
-                              hover="background:rgba(248,113,113,.14); color:rgba(255,175,165,.98)"
-                            >
-                              delete
-                            </Box>
-                          </div>
-                        </div>
-                      ))}
-                  </div>
-                )}
-              </div>
+              <RecycleModal
+                deletedPages={s.deletedPages}
+                onRestore={restorePage}
+                onPermanentDelete={permanentlyDeletePage}
+              />
             )}
 
             {s.modal === 'note' && (
-              <div style={css('display:flex; flex-direction:column; gap:14px;')}>
-                <input
-                  value={activeNote.title}
-                  onChange={(e) => {
-                    const v = e.target.value
-                    set((st) => ({ notes: st.notes.map((x) => (x.id === st.activeNote ? { ...x, title: v } : x)) }))
-                  }}
-                  placeholder="Note title"
-                  style={css('border:0; border-bottom:1px solid rgba(255,255,255,.14); border-radius:0; background:transparent; padding:8px 2px; font-size:17px; font-weight:600;')}
-                />
-                <textarea
-                  value={activeNote.text}
-                  onChange={(e) => {
-                    const v = e.target.value
-                    set((st) => ({ notes: st.notes.map((x) => (x.id === st.activeNote ? { ...x, text: v } : x)) }))
-                  }}
-                  placeholder="Start writing — saves as you type."
-                  style={css('padding:14px; min-height:44vh; resize:vertical; font-size:13.5px; line-height:1.75; font-weight:400;')}
-                />
-                <div style={css('display:flex; align-items:center; justify-content:space-between;')}>
-                  <div
-                    onClick={() => withUndo('Note deleted', ['notes'], (st) => ({ notes: st.notes.filter((x) => x.id !== st.activeNote), modal: null }))}
-                    style={css('font-size:12px; font-weight:600; color:rgba(255,138,128,.9); cursor:pointer;')}
-                  >
-                    Delete note
-                  </div>
-                  <div onClick={closeModal} style={css('background:rgba(76,141,255,.95); border-radius:11px; padding:10px 22px; font-size:12.5px; font-weight:600; cursor:pointer;')}>
-                    Done
-                  </div>
-                </div>
-              </div>
+              <NoteModal
+                note={activeNote}
+                onChange={(patch) =>
+                  set((st) => ({ notes: st.notes.map((x) => (x.id === st.activeNote ? { ...x, ...patch } : x)) }))
+                }
+                onDelete={() =>
+                  withUndo('Note deleted', ['notes'], (st) => ({
+                    notes: st.notes.filter((x) => x.id !== st.activeNote),
+                    modal: null,
+                  }))
+                }
+                onClose={closeModal}
+              />
             )}
 
-            {s.modal === 'task' && (
-              <div style={css('display:flex; flex-direction:column; gap:14px;')}>
-                <div style={css('display:flex; flex-direction:column; gap:6px;')}>
-                  <label style={css('font-size:10px; font-weight:600; letter-spacing:.14em; color:rgba(255,255,255,.45);')}>TASK</label>
-                  <input value={s.dTitle} onChange={(e) => set({ dTitle: e.target.value })} placeholder="Study multiplicity of eigenvalues" style={css('padding:11px 13px; font-size:13.5px;')} />
-                </div>
-                <div style={css('display:grid; grid-template-columns:1fr 1fr; gap:12px;')}>
-                  <div style={css('display:flex; flex-direction:column; gap:6px;')}>
-                    <label style={css('font-size:10px; font-weight:600; letter-spacing:.14em; color:rgba(255,255,255,.45);')}>DUE</label>
-                    <input type="date" value={s.dDue} onChange={(e) => set({ dDue: e.target.value })} style={css('padding:11px 13px; font-size:13px;')} />
-                  </div>
-                  <div style={css('display:flex; flex-direction:column; gap:6px;')}>
-                    <label style={css('font-size:10px; font-weight:600; letter-spacing:.14em; color:rgba(255,255,255,.45);')}>TIME</label>
-                    <input type="time" value={s.dTime} onChange={(e) => set({ dTime: e.target.value })} style={css('padding:11px 13px; font-size:13px;')} />
-                  </div>
-                </div>
-                <div style={css('display:flex; flex-direction:column; gap:7px;')}>
-                  <label style={css('font-size:10px; font-weight:600; letter-spacing:.14em; color:rgba(255,255,255,.45);')}>PRIORITY</label>
-                  <div style={css('display:flex; gap:8px;')}>
-                    {(['easy', 'medium', 'hard'] as const).map((p) => (
-                      <div
-                        key={p}
-                        onClick={() => set({ dPrio: p })}
-                        style={{
-                          flex: 1,
-                          textAlign: 'center',
-                          fontSize: 12,
-                          fontWeight: 600,
-                          padding: 10,
-                          borderRadius: 10,
-                          cursor: 'pointer',
-                          border: '1px solid ' + (s.dPrio === p ? 'rgba(76,141,255,.8)' : 'rgba(255,255,255,.12)'),
-                          background: s.dPrio === p ? 'rgba(76,141,255,.22)' : 'rgba(255,255,255,.04)',
-                          color: s.dPrio === p ? '#fff' : 'rgba(255,255,255,.55)',
-                        }}
-                      >
-                        {p[0].toUpperCase() + p.slice(1)}
-                      </div>
-                    ))}
-                  </div>
-                </div>
-                <div style={css('display:flex; flex-direction:column; gap:6px;')}>
-                  <label style={css('font-size:10px; font-weight:600; letter-spacing:.14em; color:rgba(255,255,255,.45);')}>REMINDER</label>
-                  <select value={s.dRemind} onChange={(e) => set({ dRemind: e.target.value })} style={css('padding:11px 13px; font-size:13px;')}>
-                    <option value="none">No reminder</option>
-                    <option value="at">At task time</option>
-                    <option value="5">5 minutes before</option>
-                    <option value="15">15 minutes before</option>
-                    <option value="60">1 hour before</option>
-                    <option value="1440">1 day before</option>
-                  </select>
-                  {s.dRemind !== 'none' && (
-                    <div style={css('font-size:10.5px; color:rgba(255,255,255,.38); line-height:1.6;')}>
-                      {isExtension
-                        ? 'A desktop notification fires then, even if no Locus tab is open. Tasks with no time are treated as 9:00 am.'
-                        : 'Notifications only fire in the packaged extension, not in the dev preview.'}
-                    </div>
-                  )}
-                </div>
-                <div style={css('display:flex; justify-content:flex-end; gap:8px; margin-top:2px;')}>
-                  <div onClick={closeModal} style={css('padding:10px 16px; font-size:12.5px; font-weight:600; color:rgba(255,255,255,.55); cursor:pointer;')}>
-                    Cancel
-                  </div>
-                  <div
-                    onClick={() => {
-                      if (!s.dTitle.trim()) return
-                      set((st) => {
-                        const due = st.dDue || todayIso
-                        if (st.dTaskId != null) {
-                          return {
-                            tasks: st.tasks.map((t) =>
-                              t.id === st.dTaskId
-                                ? { ...t, title: st.dTitle.trim(), due, time: st.dTime, priority: st.dPrio, remind: st.dRemind }
-                                : t,
-                            ),
-                            modal: null,
-                          }
-                        }
-                        return {
-                          tasks: [
-                            ...st.tasks,
-                            {
-                              id: nid(),
-                              title: st.dTitle.trim(),
-                              due,
-                              time: st.dTime,
-                              priority: st.dPrio,
-                              completed: false,
-                              remind: st.dRemind,
-                              subs: [],
-                            },
-                          ],
-                          modal: null,
-                          filter: due > todayIso ? 'upcoming' : 'today',
-                        }
-                      })
-                    }}
-                    style={css('background:rgba(76,141,255,.95); border-radius:11px; padding:10px 20px; font-size:12.5px; font-weight:600; cursor:pointer;')}
-                  >
-                    {s.dTaskId != null ? 'Save changes' : 'Add task'}
-                  </div>
-                </div>
-              </div>
-            )}
+            {s.modal === 'task' && <TaskModal s={s} set={set} todayIso={todayIso} onClose={closeModal} />}
 
-            {s.modal === 'board' && (
-              <div style={css('display:flex; flex-direction:column; gap:16px;')}>
-                <div style={css('display:flex; flex-direction:column; gap:6px;')}>
-                  <label style={css('font-size:10px; font-weight:600; letter-spacing:.14em; color:rgba(255,255,255,.45);')}>BOARD NAME</label>
-                  <input
-                    autoFocus
-                    value={s.dBoardName}
-                    onChange={(e) => set({ dBoardName: e.target.value })}
-                    onKeyDown={(e) => {
-                      if (e.key === 'Enter') document.getElementById('jv-create-board')?.click()
-                    }}
-                    placeholder="Mathematics"
-                    style={css('padding:11px 13px; font-size:13.5px;')}
-                  />
-                </div>
-                {s.bmReturn && s.dBmName.trim() && s.dBmUrl.trim() && (
-                  <div style={css('font-size:11px; color:rgba(255,255,255,.4); line-height:1.5;')}>
-                    "{s.dBmName.trim()}" will be added to this board.
-                  </div>
-                )}
-                <div style={css('display:flex; justify-content:flex-end; gap:8px;')}>
-                  <div
-                    onClick={() => (s.bmReturn ? set({ modal: 'bookmark', bmReturn: false }) : closeModal())}
-                    style={css('padding:10px 16px; font-size:12.5px; font-weight:600; color:rgba(255,255,255,.55); cursor:pointer;')}
-                  >
-                    {s.bmReturn ? 'Back' : 'Cancel'}
-                  </div>
-                  <div
-                    id="jv-create-board"
-                    onClick={async () => {
-                      if (!s.dBoardName.trim()) return
-                      if (editingBoardId) {
-                        await renameBoardName(editingBoardId, s.dBoardName)
-                        setEditingBoardId(null)
-                        closeModal()
-                        return
-                      }
-                      const id = await addBoard(s.dBoardName.trim())
-                      if (s.bmReturn && s.dBmName.trim() && s.dBmUrl.trim()) {
-                        const rawUrl = s.dBmUrl.trim()
-                        const url = /^(https?:|chrome:|edge:|file:|about:)/i.test(rawUrl) ? rawUrl : 'https://' + rawUrl
-                        await addBookmarkTo(id, s.dBmName.trim(), url)
-                        set({ modal: null, dBoardName: '', bmReturn: false, dBmName: '', dBmUrl: '' })
-                      } else if (s.bmReturn) {
-                        set({ modal: 'bookmark', dBmBoard: id, dBoardName: '', bmReturn: false })
-                      } else {
-                        set({ modal: null, dBoardName: '' })
-                      }
-                    }}
-                    style={css('background:rgba(76,141,255,.95); border-radius:11px; padding:10px 20px; font-size:12.5px; font-weight:600; cursor:pointer;')}
-                  >
-                    {editingBoardId ? 'Save name' : 'Create board'}
-                  </div>
-                </div>
-              </div>
-            )}
-
-            {s.modal === 'bookmark' && (
-              <div style={css('display:flex; flex-direction:column; gap:14px;')}>
-                <div style={css('display:flex; flex-direction:column; gap:6px;')}>
-                  <label style={css('font-size:10px; font-weight:600; letter-spacing:.14em; color:rgba(255,255,255,.45);')}>NAME</label>
-                  <input value={s.dBmName} onChange={(e) => set({ dBmName: e.target.value })} placeholder="GitHub" style={css('padding:11px 13px; font-size:13.5px;')} />
-                </div>
-                <div style={css('display:flex; flex-direction:column; gap:6px;')}>
-                  <label style={css('font-size:10px; font-weight:600; letter-spacing:.14em; color:rgba(255,255,255,.45);')}>URL</label>
-                  <input value={s.dBmUrl} onChange={(e) => set({ dBmUrl: e.target.value })} placeholder="https://github.com" style={css('padding:11px 13px; font-size:13.5px;')} />
-                </div>
-                <div style={css('display:flex; flex-direction:column; gap:6px;')}>
-                  <div style={css('display:flex; align-items:center; justify-content:space-between;')}>
-                    <label style={css('font-size:10px; font-weight:600; letter-spacing:.14em; color:rgba(255,255,255,.45);')}>BOARD</label>
-                    <div
-                      onClick={() => set({ modal: 'board', dBoardName: '', bmReturn: true })}
-                      style={css('font-size:11px; font-weight:600; color:rgba(130,175,255,.98); cursor:pointer;')}
-                    >
-                      + New board
-                    </div>
-                  </div>
-                  {orderedBoards.length > 0 ? (
-                    <select value={s.dBmBoard} onChange={(e) => set({ dBmBoard: e.target.value })} style={css('padding:11px 13px; font-size:13px;')}>
-                      {orderedBoards.map((b) => (
-                        <option key={b.id} value={b.id}>
-                          {b.name}
-                        </option>
-                      ))}
-                    </select>
-                  ) : (
-                    <div style={css('font-size:12px; color:rgba(255,255,255,.4); padding:4px 2px;')}>
-                      No boards yet — tap "+ New board".
-                    </div>
-                  )}
-                </div>
-                <div style={css('display:flex; justify-content:flex-end; gap:8px;')}>
-                  <div onClick={closeModal} style={css('padding:10px 16px; font-size:12.5px; font-weight:600; color:rgba(255,255,255,.55); cursor:pointer;')}>
-                    Cancel
-                  </div>
-                  <div
-                    onClick={async () => {
-                      if (!s.dBmName.trim() || !s.dBmUrl.trim()) return
-                      const board = s.dBmBoard || orderedBoards[0]?.id
-                      if (!board) return
-                      const rawUrl = s.dBmUrl.trim()
-                      const url = /^(https?:|chrome:|edge:|file:|about:)/i.test(rawUrl) ? rawUrl : 'https://' + rawUrl
-                      if (s.dBmId) await saveBookmarkEdit(s.dBmId, s.dBmOrigBoard, board, s.dBmName.trim(), url)
-                      else await addBookmarkTo(board, s.dBmName.trim(), url)
-                      set({ modal: null, dBmId: '', dBmOrigBoard: '' })
-                    }}
-                    style={css('background:rgba(76,141,255,.95); border-radius:11px; padding:10px 20px; font-size:12.5px; font-weight:600; cursor:pointer;')}
-                  >
-                    {s.dBmId ? 'Save' : 'Add'}
-                  </div>
-                </div>
-              </div>
+            {(s.modal === 'board' || s.modal === 'bookmark') && (
+              <BoardModals
+                mode={s.modal}
+                s={s}
+                set={set}
+                orderedBoards={orderedBoards}
+                editingBoardId={editingBoardId}
+                onClearEditingBoard={() => setEditingBoardId(null)}
+                onAddBoard={addBoard}
+                onRenameBoard={renameBoardName}
+                onAddBookmark={addBookmarkTo}
+                onSaveBookmark={saveBookmarkEdit}
+                onClose={closeModal}
+              />
             )}
 
             {s.modal === 'bmsearch' && (
-              <div style={css('display:flex; flex-direction:column; gap:14px;')}>
-                <input
-                  ref={bookmarkSearchRef}
-                  autoFocus
-                  value={s.bmQuery}
-                  onChange={(e) => set({ bmQuery: e.target.value })}
-                  placeholder="Search bookmarks, URLs, boards..."
-                  style={css('padding:12px 14px; font-size:13.5px;')}
-                />
-                <div style={css('max-height:46vh; overflow-y:auto; display:flex; flex-direction:column; gap:16px;')}>
-                  {bmResults.map((g) => (
-                    <div key={g.name} style={css('display:flex; flex-direction:column; gap:5px;')}>
-                      <div style={css('display:flex; align-items:center; gap:8px; padding:0 2px 3px;')}>
-                        <div style={{ width: 7, height: 7, borderRadius: '50%', background: g.dot }} />
-                        <div style={css('font-size:10px; font-weight:600; letter-spacing:.16em; color:rgba(255,255,255,.42); text-transform:uppercase;')}>{g.name}</div>
-                      </div>
-                      {g.items.map((bm) => (
-                        <Box
-                          key={bm.id}
-                          onClick={() => open(bm.url)}
-                          sx="display:flex; align-items:center; gap:11px; padding:8px 10px; border-radius:10px; cursor:pointer;"
-                          hover="background:rgba(255,255,255,.08)"
-                        >
-                          <Favicon
-                            url={bm.url}
-                            title={bm.title}
-                            sx="width:19px;height:19px;border-radius:6px;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:9.5px;font-weight:700;background:rgba(255,255,255,.14);color:rgba(255,255,255,.85);"
-                          />
-                          <div style={css('min-width:0; flex:1;')}>
-                            <div style={css('font-size:12.5px; font-weight:500; color:rgba(255,255,255,.88);')}>{bm.title}</div>
-                            <div style={css('font-size:10px; color:rgba(255,255,255,.35); overflow:hidden; text-overflow:ellipsis; white-space:nowrap;')}>{bm.url}</div>
-                          </div>
-                        </Box>
-                      ))}
-                    </div>
-                  ))}
-                  {bmResults.length === 0 && (
-                    <div style={css('padding:22px; text-align:center; font-size:12.5px; color:rgba(255,255,255,.35);')}>No bookmarks match that.</div>
-                  )}
-                </div>
-              </div>
+              <BookmarkSearchModal
+                query={s.bmQuery}
+                results={bmResults}
+                inputRef={bookmarkSearchRef}
+                onQueryChange={(bmQuery) => set({ bmQuery })}
+              />
             )}
 
             {s.modal === 'habits' && (
@@ -2905,68 +2674,14 @@ export default function App() {
 
             {s.modal === 'shortcuts' && <ShortcutsModal />}
 
-            {s.modal === 'histpage' && (
-              <div style={css('display:flex; flex-direction:column; gap:12px;')}>
-                <div style={css('display:flex; align-items:center; gap:10px;')}>
-                  <div style={css('font-size:11.5px; color:rgba(255,255,255,.45); flex:1;')}>
-                    {isExtension ? 'Recent activity from this browser profile:' : 'History is only available when running as an extension.'}
-                  </div>
-                  {isExtension && (
-                    <div
-                      onClick={() => openModal('clearhistory')}
-                      style={css('font-size:11.5px; font-weight:600; color:rgba(255,138,128,.95); cursor:pointer; white-space:nowrap;')}
-                    >
-                      Clear history
-                    </div>
-                  )}
-                </div>
-                <div style={css('max-height:46vh; overflow-y:auto; display:flex; flex-direction:column; gap:2px;')}>
-                  {s.history.map((h) => (
-                    <Box
-                      key={h.url}
-                      onClick={() => open(h.url)}
-                      sx="display:flex; align-items:center; gap:12px; padding:10px 12px; border-radius:11px; background:rgba(255,255,255,.04); cursor:pointer;"
-                      hover="background:rgba(255,255,255,.09)"
-                    >
-                      <Favicon
-                        url={h.url}
-                        title={h.host}
-                        sx="width:26px;height:26px;border-radius:8px;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;color:rgba(255,255,255,.85);background:rgba(96,141,255,.32);"
-                      />
-                      <div style={css('flex:1; min-width:0;')}>
-                        <div style={css('font-size:13px; font-weight:500; color:rgba(255,255,255,.9); overflow:hidden; text-overflow:ellipsis; white-space:nowrap;')}>{h.title}</div>
-                        <div style={css('font-size:10.5px; color:rgba(255,255,255,.38); margin-top:3px;')}>{h.host}</div>
-                      </div>
-                      <div style={css('font-size:10.5px; color:rgba(255,255,255,.35); flex-shrink:0;')}>{h.time}</div>
-                    </Box>
-                  ))}
-                  {s.history.length === 0 && isExtension && (
-                    <div style={css('padding:22px; text-align:center; font-size:12.5px; color:rgba(255,255,255,.35);')}>No history yet.</div>
-                  )}
-                </div>
-              </div>
-            )}
-
-            {s.modal === 'clearhistory' && (
-              <div style={css('display:flex; flex-direction:column; gap:18px;')}>
-                <div style={css('font-size:13px; color:rgba(255,255,255,.72); line-height:1.65;')}>
-                  This removes your browsing history for this profile. It cannot be undone.
-                </div>
-                <div style={css('display:flex; justify-content:flex-end; gap:8px;')}>
-                  <div onClick={() => openModal('histpage')} style={css('padding:10px 16px; font-size:12.5px; font-weight:600; color:rgba(255,255,255,.55); cursor:pointer;')}>
-                    Cancel
-                  </div>
-                  <div
-                    onClick={async () => {
-                      await clearHistory()
-                      set({ history: [], modal: null })
-                    }}
-                    style={css('border-radius:11px; padding:10px 20px; font-size:12.5px; font-weight:600; cursor:pointer; color:#fff; background:rgba(239,80,72,.9);')}
-                  >
-                    Clear history
-                  </div>
-                </div>
-              </div>
+            {(s.modal === 'histpage' || s.modal === 'clearhistory') && (
+              <HistoryModal
+                mode={s.modal}
+                history={s.history}
+                onOpenClear={() => openModal('clearhistory')}
+                onBack={() => openModal('histpage')}
+                onCleared={() => set({ history: [], modal: null })}
+              />
             )}
             </Suspense>
           </div>
