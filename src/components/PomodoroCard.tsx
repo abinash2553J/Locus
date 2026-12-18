@@ -96,9 +96,10 @@ export function PomodoroCard() {
 
   return (
     <div
+      className="glass-panel"
       aria-label="Pomodoro timer"
       style={css(
-        'flex:1 1 0; min-height:175px; background:rgba(9,13,20,.34); backdrop-filter:blur(8px); border:1px solid rgba(255,255,255,.16); border-radius:18px; box-shadow:0 8px 32px rgba(0,0,0,.3); padding:clamp(12px,1.5vh,16px); display:flex; flex-direction:column; gap:12px;',
+        'flex:1 1 0; min-height:175px; border-radius:18px; padding:clamp(12px,1.5vh,16px); display:flex; flex-direction:column; gap:12px;',
       )}
     >
       <div style={css('display:flex; align-items:center; gap:8px; flex-shrink:0;')}>

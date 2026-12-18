@@ -21,19 +21,21 @@ type BoxProps = {
  * A div (or any tag) that accepts a CSS string for `sx` and an optional `hover`
  * string, reproducing the prototype's `style="..." style-hover="..."` pattern.
  */
-export function Box({ as = 'div', sx, hover, children, onMouseEnter, onMouseLeave, ...rest }: BoxProps) {
+export function Box({ as = 'div', sx, hover, children, className, onMouseEnter, onMouseLeave, ...rest }: BoxProps) {
   const [hot, setHot] = useState(false)
   const base = typeof sx === 'string' ? css(sx) : sx || {}
   const hot_ = hover ? (typeof hover === 'string' ? css(hover) : hover) : null
   const style = hot && hot_ ? { ...base, ...hot_ } : base
+  const cls = [rest.onClick ? 'locus-press' : '', className].filter(Boolean).join(' ') || undefined
   return createElement(
     as,
     {
       ...rest,
+      className: cls,
       style,
       onMouseEnter: hover
         ? (e: unknown) => {
-            setHot(true)
+            if (typeof window === 'undefined' || window.matchMedia?.('(hover: hover)').matches) setHot(true)
             onMouseEnter?.(e)
           }
         : onMouseEnter,

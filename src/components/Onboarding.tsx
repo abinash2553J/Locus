@@ -19,8 +19,8 @@ export function Onboarding({ onComplete }: Props) {
   }
 
   return (
-    <div style={css('position:fixed; inset:0; z-index:300; background:rgba(6,9,14,.7); backdrop-filter:blur(10px); display:flex; align-items:center; justify-content:center; padding:20px;')}>
-      <div style={css('width:100%; max-width:390px; background:rgba(18,23,32,.94); border:1px solid rgba(255,255,255,.14); border-radius:22px; box-shadow:0 28px 70px rgba(0,0,0,.55); padding:26px; font-family:Manrope,system-ui,sans-serif;')}>
+    <div className="locus-backdrop" style={css('position:fixed; inset:0; z-index:300; background:rgba(6,9,14,.7); backdrop-filter:blur(10px); display:flex; align-items:center; justify-content:center; padding:20px;')}>
+      <div className="locus-modal" style={css('width:100%; max-width:390px; background:rgba(18,23,32,.94); border:1px solid rgba(255,255,255,.14); border-radius:22px; padding:26px; font-family:Manrope,system-ui,sans-serif;')}>
         <div style={css('font-size:21px; font-weight:700; color:rgba(255,255,255,.95);')}>Welcome to Locus</div>
         <label style={css('display:flex; flex-direction:column; gap:7px; margin-top:20px; font-size:10px; font-weight:700; letter-spacing:.14em; color:rgba(255,255,255,.45);')}>
           WHAT CAN WE CALL YOU?

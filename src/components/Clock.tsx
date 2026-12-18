@@ -14,10 +14,8 @@ export function Clock({ h24 }: { h24: boolean }) {
   const dateLine = now.toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' })
   return (
     <div
+      className="glass-panel"
       style={{
-        background: 'rgba(9,13,20,.34)',
-        backdropFilter: 'blur(8px)',
-        border: '1px solid rgba(255,255,255,.16)',
         borderRadius: 13,
         padding: '8px 15px',
         display: 'flex',

@@ -133,9 +133,10 @@ export default function TodoCard({ s, set, todayIso, onToggle, onDelete, onNew, 
   return (
     <>
       <div
+      className="glass-panel"
       data-tour="tasks"
       style={css(
-        'flex:1; min-height:0; background:rgba(9,13,20,.34); backdrop-filter:blur(8px); border:1px solid rgba(255,255,255,.16); border-radius:18px; box-shadow:0 8px 32px rgba(0,0,0,.3); display:flex; flex-direction:column;',
+        'flex:1; min-height:0; border-radius:18px; display:flex; flex-direction:column;',
       )}
     >
       <div style={css('padding:clamp(11px,1.5vh,15px) clamp(12px,1.5vh,15px) 8px; display:flex; align-items:center; gap:8px; flex-shrink:0;')}>
@@ -324,6 +325,7 @@ export default function TodoCard({ s, set, todayIso, onToggle, onDelete, onNew, 
 
     {fullView && (
       <div
+        className="locus-backdrop"
         role="dialog"
         aria-modal="true"
         aria-label="Full task view"
@@ -333,7 +335,8 @@ export default function TodoCard({ s, set, todayIso, onToggle, onDelete, onNew, 
         style={css('position:fixed; inset:0; z-index:30; display:flex; align-items:center; justify-content:center; padding:20px; background:rgba(3,7,12,.72); backdrop-filter:blur(10px);')}
       >
         <div
-          style={css('width:min(900px,100%); height:min(760px,calc(100vh - 40px)); max-height:calc(100vh - 40px); display:flex; flex-direction:column; overflow:hidden; background:rgba(12,17,25,.96); border:1px solid rgba(255,255,255,.16); border-radius:20px; box-shadow:0 24px 80px rgba(0,0,0,.55);')}
+          className="locus-modal"
+          style={css('width:min(900px,100%); height:min(760px,calc(100vh - 40px)); max-height:calc(100vh - 40px); display:flex; flex-direction:column; overflow:hidden; background:rgba(12,17,25,.96); border:1px solid rgba(255,255,255,.16); border-radius:20px;')}
         >
           <div style={css('display:flex; align-items:center; gap:10px; padding:18px 20px 12px; flex-shrink:0;')}>
             <span style={css("font-family:'Material Symbols Rounded'; line-height:1; font-size:22px; color:rgba(255,255,255,.55);")}>check_circle</span>
@@ -376,8 +379,8 @@ export default function TodoCard({ s, set, todayIso, onToggle, onDelete, onNew, 
               const doneSubs = t.subs.filter((x) => x.done).length
               return (
                 <div key={t.id} style={css('padding:13px 14px; border:1px solid rgba(255,255,255,.1); border-radius:13px; background:rgba(255,255,255,.035);')}>
-                  <div style={css('display:grid; grid-template-columns:minmax(0,1fr) minmax(240px,auto); align-items:center; gap:20px;')}>
-                    <div style={css('display:flex; align-items:flex-start; gap:10px; min-width:0;')}>
+                  <div style={css('display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px 16px;')}>
+                    <div style={css('display:flex; align-items:flex-start; gap:10px; min-width:0; flex:1 1 220px;')}>
                       <div title={t.completed ? 'Mark as not done' : 'Mark as done'} style={css('padding-top:2px;')}>
                         <Tick on={t.completed} size={19} accent="#4c8dff" onClick={() => onToggle(t.id)} />
                       </div>

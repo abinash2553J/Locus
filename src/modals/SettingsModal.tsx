@@ -191,7 +191,7 @@ export default function SettingsModal({
                 </Box>
               </div>
             </div>
-            <div style={css('display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:6px; max-height:38vh; overflow-y:auto;')}>
+            <div style={css('display:grid; grid-template-columns:repeat(auto-fit,minmax(min(130px,100%),1fr)); gap:6px; max-height:38vh; overflow-y:auto;')}>
               {GAPP_CATALOG.map((a) => {
                 const on = s.gapps.includes(a.key)
                 return (

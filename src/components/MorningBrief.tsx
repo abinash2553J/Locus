@@ -38,8 +38,8 @@ export function MorningBrief({ name, tasks, yesterdayPendingTasks, habits, yeste
   const greeting = personalizedGreeting(name)
 
   return (
-    <div style={css('position:fixed; inset:0; z-index:280; background:rgba(6,9,14,.72); backdrop-filter:blur(9px); display:flex; align-items:center; justify-content:center; padding:20px;')}>
-      <div style={css('width:100%; max-width:620px; max-height:90vh; overflow-y:auto; background:rgba(18,23,32,.95); border:1px solid rgba(255,255,255,.14); border-radius:22px; box-shadow:0 28px 70px rgba(0,0,0,.55); padding:26px; font-family:Manrope,system-ui,sans-serif;')}>
+    <div className="locus-backdrop" style={css('position:fixed; inset:0; z-index:280; background:rgba(6,9,14,.72); backdrop-filter:blur(9px); display:flex; align-items:center; justify-content:center; padding:20px;')}>
+      <div className="locus-modal" style={css('width:100%; max-width:620px; max-height:90vh; overflow-y:auto; background:rgba(18,23,32,.95); border:1px solid rgba(255,255,255,.14); border-radius:22px; padding:26px; font-family:Manrope,system-ui,sans-serif;')}>
         <div style={css('display:flex; justify-content:space-between; gap:16px; align-items:flex-start;')}>
           <div>
             <div style={css('font-size:11px; font-weight:700; letter-spacing:.18em; color:rgba(130,175,255,.9);')}>DAILY COMPASS</div>
@@ -49,7 +49,7 @@ export function MorningBrief({ name, tasks, yesterdayPendingTasks, habits, yeste
           <Box onClick={onClose} title="Close Daily Compass" sx="font-family:'Material Symbols Rounded'; font-size:19px; color:rgba(255,255,255,.42); cursor:pointer;" hover="color:#fff">close</Box>
         </div>
 
-        <div style={css('display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:22px;')}>
+        <div style={css('display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:10px; margin-top:22px;')}>
           <div style={css('padding:14px; border-radius:14px; background:rgba(255,255,255,.045); border:1px solid rgba(255,255,255,.09);')}>
             <div style={css('font-size:10px; font-weight:700; letter-spacing:.12em; color:rgba(255,255,255,.4);')}>TODAY</div>
             <div style={css('margin-top:6px; font-size:22px; font-weight:700; color:#fff;')}>{remaining} <span style={css('font-size:12px; font-weight:500; color:rgba(255,255,255,.48);')}>tasks waiting</span></div>

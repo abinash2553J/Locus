@@ -1177,7 +1177,7 @@ export default function App() {
     <div
       className="app-shell"
       style={css(
-        "position:relative; width:100%; height:100vh; min-height:0; overflow:hidden; font-family:'Manrope',system-ui,sans-serif; color:#fff;",
+        "position:relative; width:100%; height:100dvh; min-height:0; overflow:hidden; font-family:'Manrope',system-ui,sans-serif; color:#fff;",
       )}
     >
       {s.bgImage ? (
@@ -1211,10 +1211,10 @@ export default function App() {
         {/* Top bar */}
         <div className="dashboard-topbar">
           <div
-            className="dashboard-pages"
+            className="dashboard-pages glass-panel"
             data-tour="pages"
             style={css(
-              'display:flex; align-items:center; gap:2px; background:rgba(9,13,20,.34); backdrop-filter:blur(8px); border:1px solid rgba(255,255,255,.16); border-radius:13px; padding:4px; flex-shrink:0;',
+              'display:flex; align-items:center; gap:2px; border-radius:13px; padding:4px; flex-shrink:0;',
             )}
           >
             {s.pages.map((p) => {
@@ -1282,7 +1282,7 @@ export default function App() {
                     onDoubleClick={() => renamePage(p.id, p.name)}
                     title="Double-click to rename"
                     style={{
-                      borderRadius: 10,
+                      borderRadius: 9,
                       padding: '7px 13px',
                       fontSize: 'clamp(11px,1.4vh,13px)',
                       whiteSpace: 'nowrap',
@@ -1337,8 +1337,9 @@ export default function App() {
           <div className="dashboard-search-wrap">
             <div data-tour="search" className="dashboard-search">
               <div
+                className="glass-panel"
                 style={css(
-                  'height:clamp(42px,5.2vh,50px); background:rgba(9,13,20,.34); backdrop-filter:blur(8px); border:1px solid rgba(255,255,255,.16); border-radius:999px; display:flex; align-items:center; padding:0 8px 0 16px; gap:9px;',
+                  'height:clamp(42px,5.2vh,50px); border-radius:999px; display:flex; align-items:center; padding:0 8px 0 16px; gap:9px;',
                 )}
               >
                 <span style={css("font-family:'Material Symbols Rounded'; line-height:1; font-size:19px; color:rgba(255,255,255,.5);")}>
@@ -1372,14 +1373,14 @@ export default function App() {
               {hasSuggest && (
                 <div
                   style={css(
-                      'position:absolute; left:0; right:0; top:calc(100% + 8px); background:rgba(42,42,42,.97); backdrop-filter:blur(16px); border:1px solid rgba(255,255,255,.12); border-radius:24px; box-shadow:0 18px 46px rgba(0,0,0,.5); overflow:hidden; z-index:19; padding:8px; animation:rise .12s ease-out;',
+                      'position:absolute; left:0; right:0; top:calc(100% + 8px); background:rgba(28,32,40,.96); backdrop-filter:blur(16px); border:1px solid rgba(255,255,255,.13); border-radius:20px; box-shadow:inset 0 1px 0 rgba(255,255,255,.08), 0 18px 46px rgba(0,0,0,.5); overflow:hidden; z-index:19; padding:8px;',
                   )}
                 >
                   {suggestions.map((sg, i) => (
                     <Box
                       key={i}
                       onMouseDown={sg.onPick}
-                      sx="display:flex; align-items:center; gap:11px; padding:10px 12px; border-radius:16px; cursor:pointer;"
+                      sx="display:flex; align-items:center; gap:11px; padding:10px 12px; border-radius:12px; cursor:pointer;"
                       hover="background:rgba(255,255,255,.09)"
                     >
                       <span style={css("font-family:'Material Symbols Rounded'; line-height:1; font-size:17px; color:rgba(255,255,255,.42); flex-shrink:0;")}>
@@ -1400,15 +1401,16 @@ export default function App() {
 
               {s.enginesOpen && (
                 <div
+                  className="locus-popover"
                   style={css(
-                    'position:absolute; right:0; top:calc(100% + 8px); width:190px; background:rgba(18,23,32,.82); backdrop-filter:blur(10px); border:1px solid rgba(255,255,255,.12); border-radius:13px; box-shadow:0 16px 44px rgba(0,0,0,.45); overflow:hidden; z-index:20; padding:5px; animation:rise .13s ease-out;',
+                    'position:absolute; right:0; top:calc(100% + 8px); width:190px; background:rgba(18,23,32,.9); backdrop-filter:blur(14px); border:1px solid rgba(255,255,255,.13); border-radius:13px; box-shadow:inset 0 1px 0 rgba(255,255,255,.08), 0 16px 44px rgba(0,0,0,.45); overflow:hidden; z-index:20; padding:5px;',
                   )}
                 >
                   {(Object.keys(ENGINES) as (keyof typeof ENGINES)[]).map((name) => (
                     <Box
                       key={name}
                       onClick={() => set({ engine: name, enginesOpen: false })}
-                      sx="padding:9px 12px; border-radius:9px; font-size:12.5px; font-weight:500; color:rgba(255,255,255,.8); cursor:pointer;"
+                      sx="padding:9px 12px; border-radius:8px; font-size:12.5px; font-weight:500; color:rgba(255,255,255,.8); cursor:pointer;"
                       hover="background:rgba(255,255,255,.09)"
                     >
                       {name}
@@ -1434,8 +1436,9 @@ export default function App() {
               </Box>
               {s.appsOpen && (
                 <div
+                  className="locus-popover"
                   style={css(
-                    'position:absolute; right:0; top:calc(100% + 8px); width:300px; background:rgba(16,21,30,.94); backdrop-filter:blur(18px); border:1px solid rgba(255,255,255,.12); border-radius:16px; box-shadow:0 20px 52px rgba(0,0,0,.5); padding:14px; z-index:22; animation:rise .13s ease-out;',
+                    'position:absolute; right:0; top:calc(100% + 8px); width:300px; background:rgba(16,21,30,.95); backdrop-filter:blur(18px); border:1px solid rgba(255,255,255,.13); border-radius:16px; box-shadow:inset 0 1px 0 rgba(255,255,255,.08), 0 20px 52px rgba(0,0,0,.5); padding:14px; z-index:22;',
                   )}
                 >
                   <div style={css('display:flex; align-items:center; justify-content:space-between; padding:0 2px 11px;')}>
@@ -1615,9 +1618,10 @@ export default function App() {
           {/* Left rail */}
           <div className="dashboard-left" style={css('display:flex; flex-direction:column; gap:clamp(10px,1.2vh,16px); min-height:0;')}>
             <div
+              className="glass-panel"
               data-tour="notes"
               style={css(
-                'flex: 1 1 0; min-height: 0; background: rgba(9,13,20,.34); backdrop-filter: blur(8px); border: 1px solid rgba(255,255,255,.16); border-radius: 18px; box-shadow: 0 8px 32px rgba(0,0,0,.3); padding: clamp(11px,1.5vh,16px); display: flex; flex-direction: column; gap: 10px; overflow: hidden',
+                'flex: 1 1 0; min-height: 0; border-radius: 18px; padding: clamp(11px,1.5vh,16px); display: flex; flex-direction: column; gap: 10px; overflow: hidden',
               )}
             >
               <div style={css('display:flex; align-items:center; justify-content:space-between; flex-shrink:0;')}>
@@ -1798,6 +1802,7 @@ export default function App() {
                 return (
                 <div
                   key={b.id}
+                  className="glass-panel"
                   onDragOver={(e) => {
                     if (!s.dragBoard || s.dragBoard === b.id) return
                     e.preventDefault()
@@ -1810,7 +1815,7 @@ export default function App() {
                   }}
                   style={{
                     ...css(
-                      'height:clamp(178px,23vh,228px); background:rgba(9,13,20,.34); backdrop-filter:blur(8px); border:1px solid rgba(255,255,255,.16); border-radius:18px; box-shadow:0 8px 32px rgba(0,0,0,.3); padding:clamp(11px,1.5vh,15px); display:flex; flex-direction:column; gap:8px; min-width:0;',
+                      'height:clamp(178px,23vh,228px); border-radius:18px; padding:clamp(11px,1.5vh,15px); display:flex; flex-direction:column; gap:8px; min-width:0;',
                     ),
                     opacity: dragging ? 0.45 : 1,
                     outline: over ? '2px dashed rgba(130,175,255,.8)' : 'none',
@@ -1866,6 +1871,7 @@ export default function App() {
                         </Box>
                         {boardActionMenu === b.id && (
                           <div
+                            className="locus-popover"
                             style={css(
                               'position:absolute; right:0; top:24px; z-index:30; background:rgba(20,25,34,.99); border:1px solid rgba(255,255,255,.14); border-radius:10px; padding:5px; min-width:120px; box-shadow:0 14px 40px rgba(0,0,0,.5);',
                             )}
@@ -1909,6 +1915,7 @@ export default function App() {
                         </Box>
                         {boardMenu === b.id && (
                           <div
+                            className="locus-popover"
                             style={css(
                               'position:absolute; right:0; top:24px; z-index:20; background:rgba(20,25,34,.99); border:1px solid rgba(255,255,255,.14); border-radius:10px; padding:5px; min-width:130px; box-shadow:0 14px 40px rgba(0,0,0,.5);',
                             )}
@@ -1989,9 +1996,10 @@ export default function App() {
             )}
           >
             <div
+              className="glass-panel"
               data-tour="calendar"
               style={css(
-                'flex-shrink:0; background:rgba(9,13,20,.34); backdrop-filter:blur(8px); border:1px solid rgba(255,255,255,.16); border-radius:18px; box-shadow:0 8px 32px rgba(0,0,0,.3); padding:clamp(11px,1.5vh,16px);',
+                'flex-shrink:0; border-radius:18px; padding:clamp(11px,1.5vh,16px);',
               )}
             >
               <div style={css('display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:12px;')}>
@@ -2076,9 +2084,10 @@ export default function App() {
             </div>
 
             <div
+              className="glass-panel"
               aria-label="Habits summary"
               style={css(
-                'flex:0 0 auto; min-height:0; background:rgba(9,13,20,.34); backdrop-filter:blur(8px); border:1px solid rgba(255,255,255,.16); border-radius:18px; box-shadow:0 8px 32px rgba(0,0,0,.3); padding:clamp(11px,1.5vh,16px); display:flex; flex-direction:column; gap:10px;',
+                'flex:0 0 auto; min-height:0; border-radius:18px; padding:clamp(11px,1.5vh,16px); display:flex; flex-direction:column; gap:10px;',
               )}
             >
               <div style={css('display:flex; align-items:center; justify-content:space-between; gap:8px; flex-shrink:0;')}>
@@ -2198,15 +2207,17 @@ export default function App() {
       {/* Date notes drawer */}
       {s.dateOpen && (
         <div
+          className="locus-backdrop"
           onClick={() => {
             set({ dateOpen: null, dnFormOpen: false, dnEditing: null })
           }}
           style={css('position:absolute; inset:0; background:rgba(6,9,14,.5); z-index:28; display:flex; justify-content:flex-end;')}
         >
           <div
+            className="locus-drawer"
             onClick={(e) => e.stopPropagation()}
             style={css(
-              'width:min(420px,92vw); height:100%; background:rgba(11,15,23,.82); backdrop-filter:blur(30px); border-left:1px solid rgba(255,255,255,.12); box-shadow:-24px 0 60px rgba(0,0,0,.45); display:flex; flex-direction:column; animation:rise .16s ease-out;',
+              'width:min(420px,92vw); height:100%; background:rgba(11,15,23,.88); backdrop-filter:blur(30px); border-left:1px solid rgba(255,255,255,.13); display:flex; flex-direction:column;',
             )}
           >
             <div
@@ -2505,8 +2516,9 @@ export default function App() {
       {/* Undo toast */}
       {s.undo && (
         <div
+          className="locus-toast"
           style={css(
-            'position:absolute; left:50%; bottom:24px; transform:translateX(-50%); z-index:36; display:flex; align-items:center; gap:16px; background:rgba(16,21,30,.94); backdrop-filter:blur(16px); border:1px solid rgba(255,255,255,.14); border-radius:13px; padding:11px 15px 11px 17px; box-shadow:0 16px 42px rgba(0,0,0,.5); animation:rise .14s ease-out;',
+            'position:absolute; left:50%; bottom:24px; transform:translateX(-50%); z-index:36; display:flex; align-items:center; gap:16px; background:rgba(16,21,30,.94); backdrop-filter:blur(16px); border:1px solid rgba(255,255,255,.14); border-radius:13px; padding:11px 15px 11px 17px; box-shadow:inset 0 1px 0 rgba(255,255,255,.08), 0 16px 42px rgba(0,0,0,.5);',
           )}
         >
           <span style={css('font-size:12.5px; font-weight:500; color:rgba(255,255,255,.84);')}>{s.undo.label}</span>
@@ -2527,16 +2539,18 @@ export default function App() {
       {/* Modals */}
       {s.modal && (
         <div
+          className="locus-backdrop"
           onClick={closeModal}
           style={css(
-            'position:absolute; inset:0; background:rgba(6,9,14,.5); backdrop-filter:blur(6px); z-index:30; display:flex; align-items:center; justify-content:center; padding:26px;',
+            'position:absolute; inset:0; background:rgba(6,9,14,.52); backdrop-filter:blur(6px); z-index:30; display:flex; align-items:center; justify-content:center; padding:26px;',
           )}
         >
           <div
+            className="locus-modal"
             onClick={(e) => e.stopPropagation()}
             style={{
               ...css(
-                'max-height:88vh; overflow-y:auto; background:rgba(18,23,32,.8); backdrop-filter:blur(30px); border:1px solid rgba(255,255,255,.13); border-radius:20px; box-shadow:0 28px 70px rgba(0,0,0,.5); padding:22px 24px; animation:rise .15s ease-out;',
+                'max-height:88vh; overflow-y:auto; background:rgba(18,23,32,.86); backdrop-filter:blur(30px); border:1px solid rgba(255,255,255,.14); border-radius:20px; padding:22px 24px;',
               ),
               width: '100%',
               maxWidth: wide ? 600 : 430,
