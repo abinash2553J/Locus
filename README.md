@@ -44,9 +44,15 @@ read ten pages, and the one task that should not get lost today. The point is
 not to organise a perfect life—it is to make the scattered pieces visible
 enough to choose what comes next.
 
-## Try it locally
+## Install (GitHub Releases)
 
-Locus is currently loaded as an unpacked Chrome extension.
+1. Download the latest `locus-*.zip` from [GitHub Releases](https://github.com/atkareprathmesh/Locus/releases/latest) and unzip it to a permanent folder.
+2. Open `chrome://extensions` (or `edge://extensions`), enable **Developer mode**, choose **Load unpacked**, and select the unzipped folder.
+3. Open a new tab and choose **Keep it** when Chrome asks to confirm the new-tab provider.
+
+To update later, download the newer release, overwrite the files in that same folder, and press the reload button on the Locus card in `chrome://extensions`.
+
+## Build from source
 
 ```bash
 git clone https://github.com/atkareprathmesh/Locus.git
@@ -55,11 +61,9 @@ npm install
 npm run build
 ```
 
-Then open `chrome://extensions`, enable **Developer mode**, choose **Load
-unpacked**, and select the generated `dist/` folder. Open a new tab and keep
-Locus when Chrome asks to confirm the new-tab provider.
+Then open `chrome://extensions`, enable **Developer mode**, choose **Load unpacked**, and select the generated `dist/` folder.
 
-To update an existing install:
+To update an existing source install:
 
 ```bash
 git pull
@@ -78,9 +82,12 @@ and settings do not leave the browser.
 
 ```bash
 npm run dev      # local preview at http://localhost:5173
+npm test
 npm run lint
-npm run build
+npm run build    # outputs extension bundle to dist/
 ```
+
+To package a GitHub Release, run `npm run build` and zip the **contents** of `dist/` (so `manifest.json` is at the zip root).
 
 Built with Vite, React, TypeScript, and Manifest V3.
 
