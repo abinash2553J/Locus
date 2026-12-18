@@ -46,7 +46,7 @@ enough to choose what comes next.
 
 ## Install (GitHub Releases)
 
-1. Download the latest `locus-*.zip` from [GitHub Releases](https://github.com/atkareprathmesh/Locus/releases/latest) and unzip it to a permanent folder.
+1. Download the latest `locus-*.zip` from [GitHub Releases]([https://github.com/atkareprathmesh/Locus/releases/latest](https://github.com/abinash2553J/Locus/releases/tag/Locus)) and unzip it to a permanent folder.
 2. Open `chrome://extensions` (or `edge://extensions`), enable **Developer mode**, choose **Load unpacked**, and select the unzipped folder.
 3. Open a new tab and choose **Keep it** when Chrome asks to confirm the new-tab provider.
 
