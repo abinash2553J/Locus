@@ -43,7 +43,7 @@ export function MorningBrief({ name, tasks, yesterdayPendingTasks, habits, yeste
         <div style={css('display:flex; justify-content:space-between; gap:16px; align-items:flex-start;')}>
           <div>
             <div style={css('font-size:11px; font-weight:700; letter-spacing:.18em; color:rgba(130,175,255,.9);')}>DAILY COMPASS</div>
-            <div style={css('margin-top:7px; font-size:26px; font-weight:700; color:rgba(255,255,255,.95);')}>{greeting}</div>
+            <div style={css('margin-top:7px; font-family:var(--font-serif); font-size:28px; font-weight:500; line-height:1.2; letter-spacing:-0.015em; text-wrap:balance; color:rgba(255,255,255,.95);')}>{greeting}</div>
             <div style={css('margin-top:7px; font-size:12px; color:rgba(255,255,255,.5);')}>{yesterdayLabel}</div>
           </div>
           <Box onClick={onClose} title="Close Daily Compass" sx="font-family:'Material Symbols Rounded'; font-size:19px; color:rgba(255,255,255,.42); cursor:pointer;" hover="color:#fff">close</Box>
@@ -52,18 +52,18 @@ export function MorningBrief({ name, tasks, yesterdayPendingTasks, habits, yeste
         <div style={css('display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:10px; margin-top:22px;')}>
           <div style={css('padding:14px; border-radius:14px; background:rgba(255,255,255,.045); border:1px solid rgba(255,255,255,.09);')}>
             <div style={css('font-size:10px; font-weight:700; letter-spacing:.12em; color:rgba(255,255,255,.4);')}>TODAY</div>
-            <div style={css('margin-top:6px; font-size:22px; font-weight:700; color:#fff;')}>{remaining} <span style={css('font-size:12px; font-weight:500; color:rgba(255,255,255,.48);')}>tasks waiting</span></div>
+            <div style={css('margin-top:6px; font-size:22px; font-weight:700; font-variant-numeric:tabular-nums; color:#fff;')}>{remaining} <span style={css('font-size:12px; font-weight:500; color:rgba(255,255,255,.48);')}>tasks waiting</span></div>
           </div>
           <div style={css('padding:14px; border-radius:14px; background:rgba(255,255,255,.045); border:1px solid rgba(255,255,255,.09);')}>
             <div style={css('font-size:10px; font-weight:700; letter-spacing:.12em; color:rgba(255,255,255,.4);')}>HABITS</div>
-            <div style={css('margin-top:6px; font-size:22px; font-weight:700; color:#fff;')}>{habits.length} <span style={css('font-size:12px; font-weight:500; color:rgba(255,255,255,.48);')}>to check in</span></div>
+            <div style={css('margin-top:6px; font-size:22px; font-weight:700; font-variant-numeric:tabular-nums; color:#fff;')}>{habits.length} <span style={css('font-size:12px; font-weight:500; color:rgba(255,255,255,.48);')}>to check in</span></div>
           </div>
         </div>
 
         <div style={css('margin-top:14px; padding:22px 28px; border-radius:15px; background:linear-gradient(135deg,rgba(76,141,255,.14),rgba(167,139,250,.1)); border:1px solid rgba(130,175,255,.2); display:flex; align-items:center; justify-content:center; gap:12px;')}>
-          <span aria-hidden="true" style={css('font-size:34px; line-height:1; color:rgba(130,175,255,.8); align-self:flex-start; margin-top:1px;')}>“</span>
-          <div style={css('max-width:520px; text-align:center; font-size:15px; font-weight:600; line-height:1.6; color:rgba(255,255,255,.88);')}>{quote}</div>
-          <span aria-hidden="true" style={css('font-size:34px; line-height:1; color:rgba(130,175,255,.8); align-self:flex-end; margin-bottom:1px;')}>”</span>
+          <span aria-hidden="true" style={css('font-family:var(--font-serif); font-size:34px; line-height:1; color:rgba(130,175,255,.8); align-self:flex-start; margin-top:1px;')}>“</span>
+          <div style={css('max-width:520px; text-align:center; font-family:var(--font-serif); font-style:italic; font-size:16.5px; font-weight:400; line-height:1.55; text-wrap:pretty; color:rgba(255,255,255,.9);')}>{quote}</div>
+          <span aria-hidden="true" style={css('font-family:var(--font-serif); font-size:34px; line-height:1; color:rgba(130,175,255,.8); align-self:flex-end; margin-bottom:1px;')}>”</span>
         </div>
 
         {yesterdayPendingTasks.length > 0 && (

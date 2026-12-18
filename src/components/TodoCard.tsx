@@ -142,7 +142,7 @@ export default function TodoCard({ s, set, todayIso, onToggle, onDelete, onNew, 
       <div style={css('padding:clamp(11px,1.5vh,15px) clamp(12px,1.5vh,15px) 8px; display:flex; align-items:center; gap:8px; flex-shrink:0;')}>
         <span style={css("font-family:'Material Symbols Rounded'; line-height:1; font-size:17px; color:rgba(255,255,255,.5);")}>check_circle</span>
         <span style={css('font-size:clamp(12px,1.6vh,14px); font-weight:600;')}>To-do</span>
-        <span style={css('margin-left:auto; font-size:10.5px; font-weight:600; color:rgba(255,255,255,.4);')}>{openCount} open</span>
+        <span style={css('margin-left:auto; font-size:10.5px; font-weight:600; color:rgba(255,255,255,.4); font-variant-numeric:tabular-nums;')}>{openCount} open</span>
         <Box
           onClick={() => setFullView(true)}
           aria-label="Open full task view"
@@ -427,7 +427,7 @@ export default function TodoCard({ s, set, todayIso, onToggle, onDelete, onNew, 
                         onKeyDown={(event) => {
                           if (event.key === 'Enter') addSub(t.id)
                         }}
-                        placeholder="Add a step..."
+                        placeholder="Add a step…"
                         aria-label="New sub-task"
                         style={css('border:0; background:rgba(255,255,255,.06); border-radius:8px; padding:8px 10px; font-size:12px; color:rgba(255,255,255,.85); width:100%;')}
                       />

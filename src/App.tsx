@@ -1853,7 +1853,7 @@ export default function App() {
                     </div>
                     <div
                       style={css(
-                        'font-size:10px; font-weight:600; color:rgba(255,255,255,.45); background:rgba(255,255,255,.08); border-radius:6px; padding:2px 7px; flex-shrink:0;',
+                        'font-size:10px; font-weight:600; font-variant-numeric:tabular-nums; color:rgba(255,255,255,.45); background:rgba(255,255,255,.08); border-radius:6px; padding:2px 7px; flex-shrink:0;',
                       )}
                     >
                       {b.bookmarks.length}
@@ -2254,7 +2254,7 @@ export default function App() {
                     onChange={(e) => set({ dnTitle: e.target.value })}
                     placeholder="Title"
                     aria-label="Journal title"
-                    style={css('flex-shrink:0; padding:3px 0 10px; border:0; border-bottom:1px solid rgba(255,255,255,.14); border-radius:0; background:transparent; font-size:20px; font-weight:700; color:rgba(255,255,255,.95);')}
+                    style={css('flex-shrink:0; padding:3px 0 10px; border:0; border-bottom:1px solid rgba(255,255,255,.14); border-radius:0; background:transparent; font-family:var(--font-serif); font-size:22px; font-weight:500; letter-spacing:-0.015em; color:rgba(255,255,255,.95);')}
                   />
 
                   <div style={css('position:relative; flex:1; min-height:220px;')}>

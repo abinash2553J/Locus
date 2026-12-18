@@ -70,7 +70,7 @@ export default function HabitsModal({ s, set, today, onToggle, onDelete }: Props
               <div
                 key={d.iso}
                 style={css(
-                  'font-size:8px; font-weight:700; text-align:center; color:rgba(255,255,255,' + (d.isToday ? '.9' : '.26') + ');',
+                  'font-size:8px; font-weight:700; font-variant-numeric:tabular-nums; text-align:center; color:rgba(255,255,255,' + (d.isToday ? '.9' : '.26') + ');',
                 )}
               >
                 {d.d}
@@ -134,7 +134,7 @@ export default function HabitsModal({ s, set, today, onToggle, onDelete }: Props
 
                 <div
                   style={css(
-                    'font-size:10px; font-weight:700; text-align:right; ' +
+                    'font-size:10px; font-weight:700; font-variant-numeric:tabular-nums; text-align:right; ' +
                       (streak > 0 ? 'color:rgba(255,180,120,.95);' : 'color:rgba(255,255,255,.24);'),
                   )}
                   title={streak > 0 ? `${streak}-day streak` : 'No streak yet'}

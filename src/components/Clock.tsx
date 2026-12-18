@@ -27,7 +27,7 @@ export function Clock({ h24 }: { h24: boolean }) {
         style={{
           fontSize: 'clamp(14px,1.9vh,17px)',
           fontWeight: 600,
-          letterSpacing: '-.2px',
+          letterSpacing: '-0.015em',
           fontVariantNumeric: 'tabular-nums',
         }}
       >
