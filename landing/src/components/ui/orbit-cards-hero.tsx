@@ -24,7 +24,7 @@ const CSS = `
 :where(.oh *){box-sizing:border-box;margin:0;padding:0}
 .oh{position:relative;width:100%;height:calc(981px * var(--oh-s,1));overflow:hidden;background:#fbfaf7}
 .oh .oh-stage{position:absolute;left:0;top:0;width:1440px;height:981px;transform:scale(var(--oh-s,1));transform-origin:0 0;font-family:"Orbit Inter",Inter,system-ui,sans-serif;color:#111;-webkit-font-smoothing:antialiased;line-height:normal;letter-spacing:normal;text-align:left;font-weight:400}
-.oh a{color:inherit;text-decoration:none}
+:where(.oh a){color:inherit;text-decoration:none}
 .oh .abs{position:absolute}
 
 /* nav */
@@ -165,15 +165,15 @@ const CSS = `
   .oh-m-nav{display:flex;align-items:center;justify-content:space-between;margin-bottom:34px}
   .oh-m-logo{display:inline-flex;align-items:center;gap:8px;font-size:19px;font-weight:600;letter-spacing:-.035em}
   .oh-m-logo svg{width:19px;height:19px}
-  .oh-m-app{height:36px;padding:0 15px;border-radius:18px;background:#151515;color:#fff;display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:500}
-  .oh-m-app svg{width:11px;height:11px}
+  .oh .oh-m-app{height:36px;padding:0 15px;border-radius:18px;background:#151515;color:#fff;display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:500}
+  .oh .oh-m-app svg{width:11px;height:11px}
   .oh-m-h1{font-family:"Orbit Newsreader",Newsreader,serif;text-align:center;font-size:clamp(44px,12vw,58px);line-height:.96;letter-spacing:-.055em;margin-bottom:16px}
   .oh-m-h1 .it{display:block;font-style:italic;font-weight:400}
   .oh-m-sub{text-align:center;font-size:15px;line-height:1.48;color:#73726e;max-width:34ch;margin:0 auto 24px}
   .oh-m-ctas{display:flex;flex-wrap:wrap;justify-content:center;gap:10px}
-  .oh-m-go{height:46px;padding:0 22px;border-radius:23px;background:#141414;color:#fff;display:inline-flex;align-items:center;gap:8px;font-size:14.5px;font-weight:500;box-shadow:0 10px 24px -12px rgba(0,0,0,.5)}
-  .oh-m-go svg{width:12px;height:12px}
-  .oh-m-watch{height:46px;padding:0 20px;border-radius:23px;background:#fdfcfa;box-shadow:inset 0 0 0 1px #e7e5e0;display:inline-flex;align-items:center;gap:8px;font-size:14.5px;font-weight:500}
+  .oh .oh-m-go{height:46px;padding:0 22px;border-radius:23px;background:#141414;color:#fff;display:inline-flex;align-items:center;gap:8px;font-size:14.5px;font-weight:500;box-shadow:0 10px 24px -12px rgba(0,0,0,.5)}
+  .oh .oh-m-go svg{width:12px;height:12px}
+  .oh .oh-m-watch{height:46px;padding:0 20px;border-radius:23px;background:#fdfcfa;color:#141414;box-shadow:inset 0 0 0 1px #e7e5e0;display:inline-flex;align-items:center;gap:8px;font-size:14.5px;font-weight:500}
   .oh-m-stage-wrap{position:relative;width:100%;height:340px;overflow:hidden;margin-top:6px}
   .oh .oh-stage{position:absolute;left:50%;top:-250px;width:1440px;height:981px;transform:translateX(-50%) scale(.58);transform-origin:50% 0}
   .oh .oh-stage > :not(.scene){display:none!important}
